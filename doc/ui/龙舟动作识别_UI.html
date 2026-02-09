@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>龙舟动作智能教练系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9',
+                        secondary: '#10b981',
+                        accent: '#3b82f6',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        dark: '#1e293b',
+                        light: '#f8fafc'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto { content-visibility: auto; }
+            .text-shadow { text-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+            .border-gradient { border-image: linear-gradient(to right, #0ea5e9, #10b981) 1; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-900">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <svg class="h-8 w-8 text-primary" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+                        </svg>
+                        <span class="ml-2 text-xl font-bold text-gray-800">龙舟动作智能教练</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="nav-real-time" class="px-3 py-2 rounded-md text-sm font-medium text-white bg-primary hover:bg-primary/90 transition-colors">
+                        实时分析
+                    </button>
+                    <button id="nav-history" class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors">
+                        历史记录
+                    </button>
+                    <button id="nav-standard" class="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors">
+                        标准动作
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- 实时分析页面 -->
+        <div id="page-real-time" class="page active">
+            <div class="grid grid-cols-1 lg:grid-cols-10 gap-6">
+                <!-- 左侧视频区域 -->
+                <div class="lg:col-span-7 bg-white rounded-lg shadow-md overflow-hidden">
+                    <div class="relative aspect-video bg-gray-900">
+                        <!-- 视频/摄像头画面 -->
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=professional%20dragon%20boat%20athlete%20training%20on%20indoor%20equipment%20with%20motion%20capture%20technology%20visible%20skeleton%20overlay&image_size=landscape_16_9" alt="龙舟训练画面" class="w-full h-full object-cover">
+                        </div>
+                        <!-- 动作阶段标注 -->
+                        <div class="absolute top-4 left-4 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-medium">
+                            入浆
+                        </div>
+                        <!-- 骨架图叠加效果 -->
+                        <div class="absolute inset-0 pointer-events-none">
+                            <svg class="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+                                <!-- 简化的骨架图 -->
+                                <line x1="50" y1="10" x2="50" y2="30" stroke="#0ea5e9" stroke-width="2"/>
+                                <line x1="50" y1="30" x2="35" y2="45" stroke="#0ea5e9" stroke-width="2"/>
+                                <line x1="50" y1="30" x2="65" y2="45" stroke="#0ea5e9" stroke-width="2"/>
+                                <line x1="50" y1="30" x2="50" y2="60" stroke="#0ea5e9" stroke-width="2"/>
+                                <line x1="50" y1="60" x2="35" y2="80" stroke="#0ea5e9" stroke-width="2"/>
+                                <line x1="50" y1="60" x2="65" y2="80" stroke="#0ea5e9" stroke-width="2"/>
+                                <!-- 关键点 -->
+                                <circle cx="50" cy="10" r="2" fill="#10b981"/>
+                                <circle cx="50" cy="30" r="2" fill="#10b981"/>
+                                <circle cx="35" cy="45" r="2" fill="#10b981"/>
+                                <circle cx="65" cy="45" r="2" fill="#10b981"/>
+                                <circle cx="50" cy="60" r="2" fill="#10b981"/>
+                                <circle cx="35" cy="80" r="2" fill="#10b981"/>
+                                <circle cx="65" cy="80" r="2" fill="#10b981"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <!-- 视频控制栏 -->
+                    <div class="p-4 border-t border-gray-200 flex justify-between items-center">
+                        <div class="flex space-x-4">
+                            <button class="px-3 py-1 bg-gray-100 rounded-md text-sm font-medium hover:bg-gray-200 transition-colors">
+                                <svg class="h-5 w-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                                帧后退
+                            </button>
+                            <button class="px-3 py-1 bg-gray-100 rounded-md text-sm font-medium hover:bg-gray-200 transition-colors">
+                                <svg class="h-5 w-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                                帧前进
+                            </button>
+                        </div>
+                        <div class="text-sm text-gray-500">
+                            帧率: 30fps | 延迟: < 100ms
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧控制面板 -->
+                <div class="lg:col-span-3 space-y-6">
+                    <!-- 控制按钮 -->
+                    <div class="bg-white rounded-lg shadow-md p-4">
+                        <div class="flex space-x-3">
+                            <button id="start-analysis" class="flex-1 bg-primary hover:bg-primary/90 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                                开始分析
+                            </button>
+                            <button id="stop-analysis" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-md transition-colors">
+                                停止分析
+                            </button>
+                        </div>
+                        <div class="mt-4 text-center text-sm text-gray-500">
+                            当前状态: <span class="font-medium text-primary">准备就绪</span>
+                        </div>
+                        <div class="mt-2 text-center text-sm">
+                            正在分析第 <span class="font-medium text-primary">1</span> 次划桨
+                        </div>
+                    </div>
+
+                    <!-- 实时指标仪表盘 -->
+                    <div class="bg-white rounded-lg shadow-md p-4">
+                        <h3 class="text-lg font-medium mb-4">实时指标</h3>
+                        <div class="space-y-4">
+                            <!-- 手臂角度 -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-sm font-medium text-gray-700">手臂角度</span>
+                                    <span class="text-sm font-bold">120° <span class="text-gray-500">(标准: 115°)</span> <span class="text-warning">↗+5°</span></span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="bg-primary h-2 rounded-full" style="width: 70%"></div>
+                                </div>
+                            </div>
+                            <!-- 躯干倾斜 -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-sm font-medium text-gray-700">躯干倾斜</span>
+                                    <span class="text-sm font-bold">15° <span class="text-gray-500">(标准: 12°)</span> <span class="text-warning">↗+3°</span></span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="bg-secondary h-2 rounded-full" style="width: 60%"></div>
+                                </div>
+                            </div>
+                            <!-- 划桨轨迹 -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-sm font-medium text-gray-700">划桨轨迹</span>
+                                    <span class="text-sm font-bold">85cm <span class="text-gray-500">(标准: 90cm)</span> <span class="text-danger">↘-5cm</span></span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="bg-accent h-2 rounded-full" style="width: 85%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 阶段时间占比 -->
+                    <div class="bg-white rounded-lg shadow-md p-4">
+                        <h3 class="text-lg font-medium mb-4">阶段时间占比</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-sm font-medium text-green-600">入浆</span>
+                                    <span class="text-sm font-medium">30%</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-3">
+                                    <div class="bg-green-500 h-3 rounded-full" style="width: 30%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-sm font-medium text-blue-600">划水</span>
+                                    <span class="text-sm font-medium">50%</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-3">
+                                    <div class="bg-blue-500 h-3 rounded-full" style="width: 50%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-sm font-medium text-yellow-600">出浆</span>
+                                    <span class="text-sm font-medium">20%</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-3">
+                                    <div class="bg-yellow-500 h-3 rounded-full" style="width: 20%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部波形图 -->
+            <div class="mt-6 bg-white rounded-lg shadow-md p-4">
+                <h3 class="text-lg font-medium mb-4">动作波形图</h3>
+                <div class="h-40 relative">
+                    <!-- 简化的波形图 -->
+                    <svg class="w-full h-full" viewBox="0 0 1000 200">
+                        <defs>
+                            <linearGradient id="waveGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.2"/>
+                                <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <!-- 波形路径 -->
+                        <path d="M0,100 Q100,50 200,100 T400,100 T600,100 T800,100 T1000,100" fill="none" stroke="#0ea5e9" stroke-width="2"/>
+                        <!-- 填充区域 -->
+                        <path d="M0,100 Q100,50 200,100 T400,100 T600,100 T800,100 T1000,100 L1000,200 L0,200 Z" fill="url(#waveGradient)"/>
+                        <!-- 波峰标记 -->
+                        <circle cx="100" cy="50" r="4" fill="#10b981"/>
+                        <circle cx="300" cy="50" r="4" fill="#10b981"/>
+                        <circle cx="500" cy="50" r="4" fill="#10b981"/>
+                        <circle cx="700" cy="50" r="4" fill="#10b981"/>
+                        <circle cx="900" cy="50" r="4" fill="#10b981"/>
+                        <!-- 波谷标记 -->
+                        <circle cx="0" cy="100" r="4" fill="#f59e0b"/>
+                        <circle cx="200" cy="100" r="4" fill="#f59e0b"/>
+                        <circle cx="400" cy="100" r="4" fill="#f59e0b"/>
+                        <circle cx="600" cy="100" r="4" fill="#f59e0b"/>
+                        <circle cx="800" cy="100" r="4" fill="#f59e0b"/>
+                        <circle cx="1000" cy="100" r="4" fill="#f59e0b"/>
+                        <!-- X轴标签 -->
+                        <text x="0" y="190" text-anchor="middle" class="text-xs fill-gray-500">0s</text>
+                        <text x="200" y="190" text-anchor="middle" class="text-xs fill-gray-500">1s</text>
+                        <text x="400" y="190" text-anchor="middle" class="text-xs fill-gray-500">2s</text>
+                        <text x="600" y="190" text-anchor="middle" class="text-xs fill-gray-500">3s</text>
+                        <text x="800" y="190" text-anchor="middle" class="text-xs fill-gray-500">4s</text>
+                        <text x="1000" y="190" text-anchor="middle" class="text-xs fill-gray-500">5s</text>
+                        <!-- Y轴标签 -->
+                        <text x="20" y="20" text-anchor="middle" class="text-xs fill-gray-500">高</text>
+                        <text x="20" y="100" text-anchor="middle" class="text-xs fill-gray-500">中</text>
+                        <text x="20" y="180" text-anchor="middle" class="text-xs fill-gray-500">低</text>
+                    </svg>
+                </div>
+                <div class="mt-2 text-sm text-gray-500 text-center">
+                    手腕Y轴位置随时间变化（波峰：入浆/出浆，波谷：划水）
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史记录页面 -->
+        <div id="page-history" class="page hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold mb-6">训练历史记录</h2>
+                
+                <!-- 日历视图 -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-medium mb-4">训练日历</h3>
+                    <div class="grid grid-cols-7 gap-2 text-center">
+                        <div class="text-sm font-medium text-gray-500">日</div>
+                        <div class="text-sm font-medium text-gray-500">一</div>
+                        <div class="text-sm font-medium text-gray-500">二</div>
+                        <div class="text-sm font-medium text-gray-500">三</div>
+                        <div class="text-sm font-medium text-gray-500">四</div>
+                        <div class="text-sm font-medium text-gray-500">五</div>
+                        <div class="text-sm font-medium text-gray-500">六</div>
+                        <!-- 日期 -->
+                        <div class="text-sm text-gray-400 py-2">28</div>
+                        <div class="text-sm text-gray-400 py-2">29</div>
+                        <div class="text-sm text-gray-400 py-2">30</div>
+                        <div class="text-sm text-gray-400 py-2">31</div>
+                        <div class="text-sm py-2">1</div>
+                        <div class="text-sm py-2">2</div>
+                        <div class="text-sm py-2">3</div>
+                        <div class="text-sm py-2">4</div>
+                        <div class="text-sm py-2">5</div>
+                        <div class="text-sm font-medium bg-primary text-white rounded-full py-2">6</div>
+                        <div class="text-sm py-2">7</div>
+                        <div class="text-sm py-2">8</div>
+                        <div class="text-sm py-2">9</div>
+                        <div class="text-sm py-2">10</div>
+                        <div class="text-sm py-2">11</div>
+                        <div class="text-sm py-2">12</div>
+                        <div class="text-sm py-2">13</div>
+                        <div class="text-sm py-2">14</div>
+                        <div class="text-sm py-2">15</div>
+                        <div class="text-sm py-2">16</div>
+                        <div class="text-sm py-2">17</div>
+                        <div class="text-sm py-2">18</div>
+                        <div class="text-sm py-2">19</div>
+                        <div class="text-sm py-2">20</div>
+                        <div class="text-sm py-2">21</div>
+                        <div class="text-sm py-2">22</div>
+                        <div class="text-sm py-2">23</div>
+                        <div class="text-sm py-2">24</div>
+                        <div class="text-sm py-2">25</div>
+                        <div class="text-sm py-2">26</div>
+                        <div class="text-sm py-2">27</div>
+                        <div class="text-sm py-2">28</div>
+                        <div class="text-sm py-2">29</div>
+                        <div class="text-sm py-2">30</div>
+                        <div class="text-sm text-gray-400 py-2">1</div>
+                    </div>
+                </div>
+
+                <!-- 训练详情 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <!-- 雷达图 -->
+                    <div>
+                        <h3 class="text-lg font-medium mb-4">今日训练得分</h3>
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <svg class="w-full h-64" viewBox="0 0 300 300">
+                                <!-- 雷达图网格 -->
+                                <circle cx="150" cy="150" r="120" fill="none" stroke="#e5e7eb" stroke-width="1"/>
+                                <circle cx="150" cy="150" r="90" fill="none" stroke="#e5e7eb" stroke-width="1"/>
+                                <circle cx="150" cy="150" r="60" fill="none" stroke="#e5e7eb" stroke-width="1"/>
+                                <circle cx="150" cy="150" r="30" fill="none" stroke="#e5e7eb" stroke-width="1"/>
+                                <!-- 轴线 -->
+                                <line x1="150" y1="30" x2="150" y2="270" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="30" y1="150" x2="270" y2="150" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="77" y1="77" x2="223" y2="223" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="77" y1="223" x2="223" y2="77" stroke="#e5e7eb" stroke-width="1"/>
+                                <!-- 数据区域 -->
+                                <polygon points="150,50 200,80 220,150 180,200 120,200 90,150" fill="rgba(14, 165, 233, 0.2)" stroke="#0ea5e9" stroke-width="2"/>
+                                <!-- 标签 -->
+                                <text x="150" y="25" text-anchor="middle" class="text-xs fill-gray-600">节奏</text>
+                                <text x="280" y="155" text-anchor="middle" class="text-xs fill-gray-600">幅度</text>
+                                <text x="230" y="230" text-anchor="middle" class="text-xs fill-gray-600">对称性</text>
+                                <text x="70" y="230" text-anchor="middle" class="text-xs fill-gray-600">稳定性</text>
+                                <text x="20" y="155" text-anchor="middle" class="text-xs fill-gray-600">一致性</text>
+                                <text x="150" y="285" text-anchor="middle" class="text-xs fill-gray-600">效率</text>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- 对比趋势图 -->
+                    <div>
+                        <h3 class="text-lg font-medium mb-4">指标趋势对比</h3>
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <svg class="w-full h-64" viewBox="0 0 400 200">
+                                <!-- 网格线 -->
+                                <line x1="50" y1="20" x2="350" y2="20" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="50" y1="60" x2="350" y2="60" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="50" y1="100" x2="350" y2="100" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="50" y1="140" x2="350" y2="140" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="50" y1="180" x2="350" y2="180" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="50" y1="20" x2="50" y2="180" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="100" y1="20" x2="100" y2="180" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="150" y1="20" x2="150" y2="180" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="200" y1="20" x2="200" y2="180" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="250" y1="20" x2="250" y2="180" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="300" y1="20" x2="300" y2="180" stroke="#e5e7eb" stroke-width="1"/>
+                                <line x1="350" y1="20" x2="350" y2="180" stroke="#e5e7eb" stroke-width="1"/>
+                                <!-- 今日数据 -->
+                                <path d="M50,140 L100,120 L150,100 L200,90 L250,80 L300,70 L350,60" fill="none" stroke="#0ea5e9" stroke-width="2"/>
+                                <!-- 昨日数据 -->
+                                <path d="M50,160 L100,140 L150,130 L200,120 L250,110 L300,100 L350,90" fill="none" stroke="#9ca3af" stroke-width="2" stroke-dasharray="5,5"/>
+                                <!-- 标准数据 -->
+                                <path d="M50,80 L100,80 L150,80 L200,80 L250,80 L300,80 L350,80" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="3,3"/>
+                                <!-- 标签 -->
+                                <text x="370" y="65" class="text-xs fill-primary">今日</text>
+                                <text x="370" y="95" class="text-xs fill-gray-500">昨日</text>
+                                <text x="370" y="85" class="text-xs fill-secondary">标准</text>
+                                <!-- X轴标签 -->
+                                <text x="50" y="195" text-anchor="middle" class="text-xs fill-gray-500">1月</text>
+                                <text x="150" y="195" text-anchor="middle" class="text-xs fill-gray-500">2月</text>
+                                <text x="250" y="195" text-anchor="middle" class="text-xs fill-gray-500">3月</text>
+                                <text x="350" y="195" text-anchor="middle" class="text-xs fill-gray-500">4月</text>
+                                <!-- Y轴标签 -->
+                                <text x="30" y="25" text-anchor="middle" class="text-xs fill-gray-500">优</text>
+                                <text x="30" y="105" text-anchor="middle" class="text-xs fill-gray-500">中</text>
+                                <text x="30" y="185" text-anchor="middle" class="text-xs fill-gray-500">差</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 训练记录列表 -->
+                <div>
+                    <h3 class="text-lg font-medium mb-4">最近训练记录</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        日期时间
+                                    </th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        训练时长
+                                    </th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        划桨次数
+                                    </th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        平均得分
+                                    </th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        操作
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        2026-02-06 10:30
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        25分钟
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        120次
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                            85分
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <a href="#" class="text-primary hover:text-primary/80">查看详情</a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        2026-02-05 16:45
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        30分钟
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        150次
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                            82分
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <a href="#" class="text-primary hover:text-primary/80">查看详情</a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        2026-02-04 09:15
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        20分钟
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        100次
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                            75分
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <a href="#" class="text-primary hover:text-primary/80">查看详情</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 标准动作设置页面 -->
+        <div id="page-standard" class="page hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold mb-6">标准动作库</h2>
+                
+                <!-- 标准动作视频 -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-medium mb-4">标准动作视频</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- 专业级标准动作 -->
+                        <div class="border rounded-lg overflow-hidden">
+                            <div class="aspect-video bg-gray-900">
+                                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=professional%20dragon%20boat%20athlete%20demonstrating%20perfect%20paddling%20technique%20on%20training%20equipment&image_size=landscape_16_9" alt="专业级标准动作" class="w-full h-full object-cover">
+                            </div>
+                            <div class="p-4">
+                                <h4 class="font-medium">专业级标准动作</h4>
+                                <p class="text-sm text-gray-500 mt-1">适合高水平运动员参考</p>
+                                <div class="mt-3 flex justify-between">
+                                    <button class="text-sm text-primary hover:text-primary/80">查看详情</button>
+                                    <button class="text-sm text-gray-500 hover:text-gray-700">设为标准</button>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- 入门级标准动作 -->
+                        <div class="border rounded-lg overflow-hidden">
+                            <div class="aspect-video bg-gray-900">
+                                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=beginner%20dragon%20boat%20athlete%20learning%20basic%20paddling%20technique&image_size=landscape_16_9" alt="入门级标准动作" class="w-full h-full object-cover">
+                            </div>
+                            <div class="p-4">
+                                <h4 class="font-medium">入门级标准动作</h4>
+                                <p class="text-sm text-gray-500 mt-1">适合新手运动员参考</p>
+                                <div class="mt-3 flex justify-between">
+                                    <button class="text-sm text-primary hover:text-primary/80">查看详情</button>
+                                    <button class="text-sm text-gray-500 hover:text-gray-700">设为标准</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 上传自定义标准动作 -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-medium mb-4">上传自定义标准动作</h3>
+                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                        <svg class="h-12 w-12 mx-auto text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                            <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                        <div class="mt-4">
+                            <h4 class="text-sm font-medium text-gray-700">上传教练标准视频</h4>
+                            <p class="text-sm text-gray-500 mt-1">支持 MP4、MOV 格式，最大 100MB</p>
+                            <div class="mt-6">
+                                <label for="file-upload" class="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-primary/80 focus-within:outline-none">
+                                    <span>选择文件</span>
+                                    <input id="file-upload" name="file-upload" type="file" class="sr-only">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 动作参数设置 -->
+                <div>
+                    <h3 class="text-lg font-medium mb-4">动作参数设置</h3>
+                    <div class="space-y-6">
+                        <!-- 手臂角度设置 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                手臂角度 (°)
+                            </label>
+                            <div class="flex items-center space-x-4">
+                                <input type="range" min="90" max="150" value="115" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-sm font-medium w-12 text-center">115°</span>
+                            </div>
+                            <div class="mt-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    容忍阈值 (°)
+                                </label>
+                                <div class="flex items-center space-x-4">
+                                    <input type="range" min="1" max="10" value="5" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                    <span class="text-sm font-medium w-12 text-center">±5°</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 躯干倾斜度设置 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                躯干倾斜度 (°)
+                            </label>
+                            <div class="flex items-center space-x-4">
+                                <input type="range" min="5" max="30" value="12" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-sm font-medium w-12 text-center">12°</span>
+                            </div>
+                            <div class="mt-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    容忍阈值 (°)
+                                </label>
+                                <div class="flex items-center space-x-4">
+                                    <input type="range" min="1" max="5" value="3" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                    <span class="text-sm font-medium w-12 text-center">±3°</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 划桨轨迹长度设置 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                划桨轨迹长度 (cm)
+                            </label>
+                            <div class="flex items-center space-x-4">
+                                <input type="range" min="60" max="120" value="90" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-sm font-medium w-12 text-center">90cm</span>
+                            </div>
+                            <div class="mt-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    容忍阈值 (cm)
+                                </label>
+                                <div class="flex items-center space-x-4">
+                                    <input type="range" min="2" max="10" value="5" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                    <span class="text-sm font-medium w-12 text-center">±5cm</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 阶段时间占比设置 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                阶段时间占比
+                            </label>
+                            <div class="space-y-3">
+                                <!-- 入浆 -->
+                                <div>
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-sm font-medium text-green-600">入浆</span>
+                                        <span class="text-sm font-medium">30%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-green-500 h-2 rounded-full" style="width: 30%"></div>
+                                    </div>
+                                </div>
+                                <!-- 划水 -->
+                                <div>
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-sm font-medium text-blue-600">划水</span>
+                                        <span class="text-sm font-medium">50%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-blue-500 h-2 rounded-full" style="width: 50%"></div>
+                                    </div>
+                                </div>
+                                <!-- 出浆 -->
+                                <div>
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-sm font-medium text-yellow-600">出浆</span>
+                                        <span class="text-sm font-medium">20%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2">
+                                        <div class="bg-yellow-500 h-2 rounded-full" style="width: 20%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 保存按钮 -->
+                        <div class="pt-4">
+                            <button class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-2 px-4 rounded-md transition-colors">
+                                保存标准动作参数
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t border-gray-200 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex justify-between items-center">
+                <div class="text-sm text-gray-500">
+                    © 2026 龙舟动作智能教练系统
+                </div>
+                <div class="flex space-x-4">
+                    <a href="#" class="text-sm text-gray-500 hover:text-gray-900">使用帮助</a>
+                    <a href="#" class="text-sm text-gray-500 hover:text-gray-900">关于我们</a>
+                    <a href="#" class="text-sm text-gray-500 hover:text-gray-900">联系支持</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript 交互 -->
+    <script>
+        // 页面切换功能
+        document.addEventListener('DOMContentLoaded', function() {
+            const pages = document.querySelectorAll('.page');
+            const navButtons = {
+                'nav-real-time': 'page-real-time',
+                'nav-history': 'page-history',
+                'nav-standard': 'page-standard'
+            };
+
+            // 导航按钮点击事件
+            Object.keys(navButtons).forEach(navId => {
+                document.getElementById(navId).addEventListener('click', function() {
+                    // 隐藏所有页面
+                    pages.forEach(page => {
+                        page.classList.add('hidden');
+                    });
+                    // 显示对应页面
+                    document.getElementById(navButtons[navId]).classList.remove('hidden');
+                    
+                    // 更新导航按钮样式
+                    Object.keys(navButtons).forEach(id => {
+                        const button = document.getElementById(id);
+                        if (id === navId) {
+                            button.classList.remove('text-gray-700', 'hover:bg-gray-100');
+                            button.classList.add('text-white', 'bg-primary', 'hover:bg-primary/90');
+                        } else {
+                            button.classList.remove('text-white', 'bg-primary', 'hover:bg-primary/90');
+                            button.classList.add('text-gray-700', 'hover:bg-gray-100');
+                        }
+                    });
+                });
+            });
+
+            // 开始/停止分析按钮事件
+            document.getElementById('start-analysis').addEventListener('click', function() {
+                this.textContent = '分析中...';
+                this.classList.add('bg-primary/80');
+                this.disabled = true;
+                
+                // 模拟分析过程
+                setTimeout(() => {
+                    this.textContent = '开始分析';
+                    this.classList.remove('bg-primary/80');
+                    this.disabled = false;
+                }, 2000);
+            });
+
+            // 文件上传事件
+            const fileInput = document.getElementById('file-upload');
+            if (fileInput) {
+                fileInput.addEventListener('change', function() {
+                    const file = this.files[0];
+                    if (file) {
+                        alert(`已选择文件: ${file.name}`);
+                    }
+                });
+            }
+
+            // 模拟实时数据更新
+            function updateRealTimeData() {
+                const armAngle = document.querySelector('.text-sm.font-bold');
+                if (armAngle) {
+                    const currentAngle = parseInt(armAngle.textContent);
+                    const newAngle = currentAngle + (Math.random() > 0.5 ? 1 : -1);
+                    const deviation = newAngle - 115;
+                    const deviationClass = deviation > 0 ? 'text-warning' : deviation < 0 ? 'text-danger' : 'text-gray-500';
+                    const deviationSymbol = deviation > 0 ? '↗' : deviation < 0 ? '↘' : '';
+                    
+                    armAngle.innerHTML = `${newAngle}° <span class="text-gray-500">(标准: 115°)</span> <span class="${deviationClass}">${deviationSymbol}${Math.abs(deviation)}°</span>`;
+                }
+            }
+
+            // 每2秒更新一次实时数据
+            setInterval(updateRealTimeData, 2000);
+        });
+    </script>
+</body>
+</html>
